@@ -9,16 +9,16 @@ interface Props {
   username: string;
 }
 
-const STREAK_CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+const STREAK_CACHE_TTL = 30 * 60 * 1000;
 const MAX_PAGES = 10;
 const PAGE_LIMIT = 200;
 const LOOKBACK_DAYS = 90;
 
 interface StreakEntry {
   name: string;
-  subName?: string; // artist name for tracks/albums
+  subName?: string;
   days: number;
-  lastDay: string; // YYYY-MM-DD
+  lastDay: string;
   active: boolean;
   daysAgo: number;
 }
@@ -29,26 +29,19 @@ interface StreaksData {
   albums: StreakEntry[];
 }
 
-/** Convert a Unix timestamp (seconds) to a YYYY-MM-DD string in local time */
 function toDateStr(uts: number): string {
   const d = new Date(uts * 1000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Days between two YYYY-MM-DD strings */
 function daysBetween(a: string, b: string): number {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
 }
 
-/** Today as YYYY-MM-DD */
 function today(): string {
   return toDateStr(Date.now() / 1000);
 }
 
-/**
- * Given a map of key → Set<YYYY-MM-DD>, find the longest consecutive-day
- * streak for each key. Returns entries with streak >= 2 days, sorted desc.
- */
 function computeStreaks(
   dayMap: Map<string, Set<string>>,
   todayStr: string,
@@ -56,7 +49,7 @@ function computeStreaks(
   const results: StreakEntry[] = [];
 
   dayMap.forEach((days, key) => {
-    const sorted = Array.from(days).sort(); // ascending
+    const sorted = Array.from(days).sort();
     if (sorted.length < 2) return;
 
     let bestLen = 1;
@@ -111,31 +104,27 @@ async function fetchStreaksData(username: string): Promise<StreaksData> {
     const tracks: any[] = data.recenttracks?.track || [];
 
     for (const t of tracks) {
-      // Skip now-playing (no date)
       if (t["@attr"]?.nowplaying === "true" || !t.date?.uts) continue;
 
       const uts = Number(t.date.uts);
-      if (uts < cutoffUts) break outer; // past 90-day window, stop
+      if (uts < cutoffUts) break outer;
 
       const dateStr = toDateStr(uts);
       const artistName: string = t.artist?.["#text"] || t.artist?.name || "";
       const trackName: string = t.name || "";
       const albumName: string = t.album?.["#text"] || "";
 
-      // Artist map
       if (artistName) {
         if (!artistDays.has(artistName)) artistDays.set(artistName, new Set());
         artistDays.get(artistName)!.add(dateStr);
       }
 
-      // Track map — key: trackName|||artistName
       if (trackName && artistName) {
         const trackKey = `${trackName}|||${artistName}`;
         if (!trackDays.has(trackKey)) trackDays.set(trackKey, new Set());
         trackDays.get(trackKey)!.add(dateStr);
       }
 
-      // Album map — key: albumName|||artistName
       if (albumName && artistName) {
         const albumKey = `${albumName}|||${artistName}`;
         if (!albumDays.has(albumKey)) albumDays.set(albumKey, new Set());
@@ -143,7 +132,6 @@ async function fetchStreaksData(username: string): Promise<StreaksData> {
       }
     }
 
-    // If fewer tracks than limit, no more pages
     if (tracks.length < PAGE_LIMIT) break;
   }
 
@@ -165,8 +153,6 @@ async function fetchStreaksData(username: string): Promise<StreaksData> {
 
   return { artists: rawArtists, tracks: rawTracks, albums: rawAlbums };
 }
-
-// ── Sub-components ────────────────────────────────────────────────────────────
 
 const RANK_LABELS = ["1", "2", "3"];
 
@@ -243,8 +229,6 @@ function StreakCategory({
     </div>
   );
 }
-
-// ── Main component ────────────────────────────────────────────────────────────
 
 export default function Streaks({ username }: Props) {
   const [data, setData] = useState<StreaksData | null>(

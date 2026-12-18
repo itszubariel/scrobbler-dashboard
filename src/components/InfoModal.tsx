@@ -7,7 +7,6 @@ const LASTFM_PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f";
 
 function firstTwoSentences(text: string): string {
   if (!text) return "";
-  // Strip Last.fm "read more" links
   const clean = text
     .replace(/<a\b[^>]*>.*?<\/a>/gi, "")
     .replace(/<[^>]+>/g, "")
@@ -78,8 +77,6 @@ async function getDeezerArt(artist: string): Promise<string | null> {
   return null;
 }
 
-// ── Fetch functions ───────────────────────────────────────────────────────────
-
 async function fetchArtistData(name: string, username: string) {
   const [infoRes, imageUrl] = await Promise.all([
     lfm("artist.getInfo", { artist: name, username, autocorrect: "1" }),
@@ -149,7 +146,6 @@ async function fetchAlbumData(name: string, artist: string, username: string) {
   const a = infoRes.album;
   if (!a) return null;
 
-  // Image: prefer Last.fm if not placeholder, else iTunes
   const lfmImage: string | null =
     a.image?.[3]?.["#text"] || a.image?.[2]?.["#text"] || null;
   const image =
@@ -168,7 +164,6 @@ async function fetchAlbumData(name: string, artist: string, username: string) {
       }))
     : [];
 
-  // Release year from wiki published date or tracks
   const releaseYear = a.wiki?.published
     ? new Date(a.wiki.published).getFullYear()
     : null;
@@ -208,8 +203,6 @@ async function fetchGenreData(name: string) {
     topArtists,
   };
 }
-
-// ── Skeleton ──────────────────────────────────────────────────────────────────
 
 function ModalSkeleton() {
   return (
@@ -259,8 +252,6 @@ function ModalSkeleton() {
     </div>
   );
 }
-
-// ── Content renderers ─────────────────────────────────────────────────────────
 
 function StatPill({ label, value }: { label: string; value: string }) {
   return (
@@ -527,14 +518,11 @@ function GenreContent({
   );
 }
 
-// ── Main modal ────────────────────────────────────────────────────────────────
-
 export default function InfoModal() {
   const { modal, closeModal } = useModal();
   const [loading, setLoading] = useState(false);
   const [modalData, setModalData] = useState<any>(null);
 
-  // Clear any stale info cache entries that may have been cached before defensive fixes
   useEffect(() => {
     try {
       Object.keys(localStorage).forEach((key) => {
@@ -552,7 +540,6 @@ export default function InfoModal() {
     [closeModal],
   );
 
-  // Close on Escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") closeModal();
@@ -561,7 +548,6 @@ export default function InfoModal() {
     return () => window.removeEventListener("keydown", onKey);
   }, [closeModal]);
 
-  // Fetch data when modal opens — use primitive deps to avoid re-firing on object identity changes
   useEffect(() => {
     if (!modal) {
       setLoading(false);
@@ -586,7 +572,7 @@ export default function InfoModal() {
       return fetchGenreData(name);
     };
 
-    cachedFetch(cacheKey, fetcher, CACHE_TTL.TOP_ARTISTS /* 2h */).then(
+    cachedFetch(cacheKey, fetcher, CACHE_TTL.TOP_ARTISTS).then(
       (data) => {
         setModalData(data);
         setLoading(false);

@@ -93,7 +93,6 @@ export default function Discover({ username }: Props) {
   const recCount = isMobile ? 10 : 9;
 
   useEffect(() => {
-    // Bust old cache entries that don't include the count in their key
     try {
       Object.keys(localStorage).forEach((key) => {
         if (
@@ -107,14 +106,12 @@ export default function Discover({ username }: Props) {
     } catch {}
   }, []);
 
-  // Separate state for discovery score and recommendations
   const [discoveryData, setDiscoveryData] = useState<any>(() => {
     const cached = getCachedDataSync<any>(`discover-score-overall-${username}`);
     return cached || null;
   });
 
   const [recommendations, setRecommendations] = useState<any>(() => {
-    // Default to 9 for initial cache lookup; recCount effect will correct on mount
     const cached = getCachedDataSync<any>(
       `discover-rec-artists-overall-9-${username}`,
     );
@@ -124,7 +121,6 @@ export default function Discover({ username }: Props) {
   const [loadingScore, setLoadingScore] = useState(discoveryData === null);
   const [loadingRec, setLoadingRec] = useState(recommendations === null);
 
-  // Fetch discovery score when period changes
   useEffect(() => {
     const cacheKey = `discover-score-${period}-${username}`;
     const cachedData = getCachedDataSync<any>(cacheKey);
@@ -204,7 +200,6 @@ export default function Discover({ username }: Props) {
     });
   }, [username, period]);
 
-  // Fetch recommendations when period or tab changes
   useEffect(() => {
     const cacheKey = `discover-rec-${tab}-${period}-${recCount}-${username}`;
     const cachedData = getCachedDataSync<any>(cacheKey);
@@ -231,10 +226,9 @@ export default function Discover({ username }: Props) {
 
           const scoreMap = new Map<string, number>();
           const firstSeenMap = new Map<string, number>();
-          const nameMap = new Map<string, string>(); // lowercase -> original casing
+          const nameMap = new Map<string, string>();
           let globalIndex = 0;
 
-          // Process artists sequentially to maintain deterministic order
           for (const artist of top10Artists) {
             try {
               const res = await fetch(
@@ -246,10 +240,8 @@ export default function Discover({ username }: Props) {
               similar.forEach((s: any) => {
                 const lower = s.name.toLowerCase();
                 if (!topArtistNamesLower.includes(lower)) {
-                  // Increment score
                   scoreMap.set(lower, (scoreMap.get(lower) ?? 0) + 1);
 
-                  // Track first appearance order and original name
                   if (!firstSeenMap.has(lower)) {
                     firstSeenMap.set(lower, globalIndex);
                     nameMap.set(lower, s.name);
@@ -260,7 +252,6 @@ export default function Discover({ username }: Props) {
             } catch {}
           }
 
-          // Build scored list from the maps
           const scored = Array.from(scoreMap.entries()).map(
             ([lowerName, score]) => ({
               name: nameMap.get(lowerName) || lowerName,
@@ -270,9 +261,7 @@ export default function Discover({ username }: Props) {
           );
 
           scored.sort((a, b) => {
-            // Primary: score descending
             if (b.score !== a.score) return b.score - a.score;
-            // Tiebreaker: first seen order ascending (earlier is better)
             return a.firstSeen - b.firstSeen;
           });
 
@@ -333,9 +322,7 @@ export default function Discover({ username }: Props) {
 
           const topRecommended = Array.from(trackScoreMap.values())
             .sort((a, b) => {
-              // Primary: score descending
               if (b.count !== a.count) return b.count - a.count;
-              // Tiebreaker: alphabetical by name
               return a.track.name.localeCompare(b.track.name);
             })
             .slice(0, recCount)
@@ -350,7 +337,6 @@ export default function Discover({ username }: Props) {
 
           return withImages;
         } else {
-          // albums
           const topArtistsData = await getTopArtists(username, period, "50");
           const artists = topArtistsData.topartists?.artist || [];
           const topAlbumsData = await getTopAlbums(username, period, "50");
@@ -388,9 +374,7 @@ export default function Discover({ username }: Props) {
 
           const topRecommended = allAlbums
             .sort((a, b) => {
-              // Primary: score descending
               if (b.score !== a.score) return b.score - a.score;
-              // Tiebreaker: alphabetical by name
               return a.name.localeCompare(b.name);
             })
             .slice(0, recCount);
@@ -412,7 +396,6 @@ export default function Discover({ username }: Props) {
     });
   }, [username, period, tab, recCount]);
 
-  // Show skeleton while loading initial data
   if (loadingScore && !discoveryData) return <SkeletonDiscover />;
 
   const discoveryScore = discoveryData?.discoveryScore || 0;
@@ -427,7 +410,6 @@ export default function Discover({ username }: Props) {
         </p>
       </div>
 
-      {/* Period selector */}
       <div className="discover-controls">
         <div className="control-group">
           {PERIODS.map((p) => (
@@ -442,7 +424,6 @@ export default function Discover({ username }: Props) {
         </div>
       </div>
 
-      {/* Discovery Score Card */}
       {loadingScore ? (
         <div className="discover-score-card">
           <div
@@ -509,7 +490,6 @@ export default function Discover({ username }: Props) {
         </div>
       )}
 
-      {/* Recommendations Section */}
       <div className="discover-recommendations">
         <h3 className="discover-heading">recommendations</h3>
 
@@ -561,7 +541,7 @@ export default function Discover({ username }: Props) {
             }}
           >
             {recommendations?.map((item: any, i: number) => (
-              <div key={i} className="discover-rec-card">
+              <div key={i} className="discover-rec-card" style={{ "--i": i } as React.CSSProperties}>
                 {item.image ? (
                   <img
                     src={item.image}

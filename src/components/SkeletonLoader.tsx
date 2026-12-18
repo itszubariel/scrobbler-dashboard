@@ -1,4 +1,3 @@
-// Reusable skeleton components for loading states
 
 export function SkeletonCard() {
   return (
@@ -13,7 +12,6 @@ export function SkeletonCard() {
 export function SkeletonOverview() {
   return (
     <div className="overview-page">
-      {/* Banner skeleton */}
       <div className="overview-banner">
         <div
           className="skeleton-image"
@@ -43,9 +41,7 @@ export function SkeletonOverview() {
         </div>
       </div>
 
-      {/* Stats row skeleton - 4 cards */}
       <div className="overview-stats-row">
-        {/* Top Artist Card */}
         <div className="overview-stat-card-large">
           <div
             className="skeleton-image"
@@ -67,7 +63,6 @@ export function SkeletonOverview() {
           </div>
         </div>
 
-        {/* Top Track Card */}
         <div className="overview-stat-card-large">
           <div
             className="skeleton-image"
@@ -89,7 +84,6 @@ export function SkeletonOverview() {
           </div>
         </div>
 
-        {/* Total Scrobbles Card */}
         <div className="overview-stat-card-large overview-stat-card-simple">
           <div
             className="skeleton-text skeleton-text-sm"
@@ -101,7 +95,6 @@ export function SkeletonOverview() {
           />
         </div>
 
-        {/* Member Since Card */}
         <div className="overview-stat-card-large overview-stat-card-simple">
           <div
             className="skeleton-text skeleton-text-sm"
@@ -180,7 +173,6 @@ export function SkeletonRecent() {
         />
       </div>
 
-      {/* Header card skeleton */}
       <div className="recent-header-card">
         <div
           className="skeleton-image"
@@ -206,7 +198,6 @@ export function SkeletonRecent() {
         </div>
       </div>
 
-      {/* Track list skeleton */}
       <div className="recent-list">
         {Array.from({ length: 49 }).map((_, i) => (
           <div key={i} className="recent-list-row">
@@ -382,7 +373,6 @@ export function SkeletonDiscover() {
         </div>
       </div>
 
-      {/* Discovery score card skeleton */}
       <div className="discover-score-card">
         <div
           className="skeleton-text skeleton-text-xl"
@@ -450,7 +440,6 @@ export function SkeletonDiscover() {
         </div>
       </div>
 
-      {/* Recommendations skeleton */}
       <div className="discover-recommendations">
         <div
           className="skeleton-text skeleton-text-lg"
@@ -504,7 +493,6 @@ export function SkeletonInsights() {
         />
       </div>
 
-      {/* Personality skeleton */}
       <div className="insights-personality">
         <div
           className="skeleton-text skeleton-text-lg"
@@ -543,7 +531,6 @@ export function SkeletonInsights() {
         </div>
       </div>
 
-      {/* Compatibility skeleton */}
       <div className="insights-compatibility">
         <div
           className="skeleton-text skeleton-text-lg"

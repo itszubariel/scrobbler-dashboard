@@ -65,7 +65,6 @@ export default function Wrapped({ username }: Props) {
   const [period, setPeriod] = useState("overall");
   const [slide, setSlide] = useState(0);
 
-  // Tier 2: Initialize from localStorage with stable cache key
   const [data, setData] = useState<any>(() => {
     const cached = getCachedDataSync<any>(`wrapped-${period}-${username}`);
     return cached || null;
@@ -76,16 +75,15 @@ export default function Wrapped({ username }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setSlide(0); // Reset to first slide when period changes
+    setSlide(0);
 
     const cacheKey = `wrapped-${period}-${username}`;
 
-    // Check cache for this period
     const cachedData = getCachedDataSync<any>(cacheKey);
     if (cachedData) {
       setData(cachedData);
       setLoading(false);
-      return; // Don't fetch if we have cached data
+      return;
     }
 
     setLoading(true);
@@ -93,7 +91,6 @@ export default function Wrapped({ username }: Props) {
     cachedFetch(
       cacheKey,
       async () => {
-        // Fetch all raw data
         const [userRes, artistsRes, tracksRes] = await Promise.all([
           getUserInfo(username),
           getTopArtists(username, period, "10"),
@@ -104,7 +101,6 @@ export default function Wrapped({ username }: Props) {
         const artists = artistsRes.topartists?.artist || [];
         const tracks = tracksRes.toptracks?.track || [];
 
-        // Fetch images for top 5 artists
         const artistsWithImages = await Promise.all(
           artists.slice(0, 5).map(async (a: any) => ({
             ...a,
@@ -112,7 +108,6 @@ export default function Wrapped({ username }: Props) {
           })),
         );
 
-        // Fetch images for top 5 tracks
         const tracksWithImages = await Promise.all(
           tracks.slice(0, 5).map(async (t: any) => ({
             ...t,
@@ -120,7 +115,6 @@ export default function Wrapped({ username }: Props) {
           })),
         );
 
-        // Calculate genres using weighted algorithm
         const artistNames = new Set(
           artists.map((a: any) => a.name.toLowerCase()),
         );
@@ -168,7 +162,6 @@ export default function Wrapped({ username }: Props) {
             totalWeight > 0 ? Math.round((weight / totalWeight) * 100) : 0,
         }));
 
-        // Calculate discovery score
         const listenerCounts = await Promise.all(
           artists.map(async (a: any) => {
             try {
@@ -206,7 +199,6 @@ export default function Wrapped({ username }: Props) {
           totalPlaycount > 0 ? weightedMainstream / totalPlaycount : 0;
         const discoveryScore = Math.round(100 - mainstreamScore);
 
-        // Calculate stats
         const periodDays = PERIODS.find((p) => p.value === period)?.days || 365;
         const dailyAvg = Math.round(Number(user.playcount) / periodDays);
         const artistCount = Number(user.artist_count) || 0;
@@ -216,7 +208,6 @@ export default function Wrapped({ username }: Props) {
         const periodLabel =
           PERIODS.find((p) => p.value === period)?.label || "all time";
 
-        // Return fully processed data with images
         return {
           user,
           artists: artistsWithImages,
@@ -282,7 +273,6 @@ export default function Wrapped({ username }: Props) {
       ref={containerRef}
       className={`wrapped-container ${isFullscreen ? "wrapped-fullscreen" : ""}`}
     >
-      {/* Fullscreen toggle — fixed in top-right corner of the container, always visible */}
       <button
         className="wrapped-fullscreen-btn"
         onClick={toggleFullscreen}
@@ -320,7 +310,6 @@ export default function Wrapped({ username }: Props) {
 
       <div className="wrapped-slides">
         {loading ? (
-          // Show skeleton while loading new period
           <div className="wrapped-slide" style={{ background: "#111111" }}>
             <div
               className="wrapped-slide-content"
@@ -360,8 +349,7 @@ export default function Wrapped({ username }: Props) {
             className="wrapped-slide-track"
             style={{ transform: `translateX(-${slide * 100}%)` }}
           >
-            {/* SLIDE 1: COVER */}
-            <div className="wrapped-slide wrapped-slide-cover">
+            <div className="wrapped-slide wrapped-slide-cover" data-on={slide === 0}>
               <div className="wrapped-slide-content">
                 <p className="wrapped-slide-eyebrow">scrobbler wrapped</p>
                 <h1 className="wrapped-slide-username">{data?.user.name}</h1>
@@ -376,8 +364,7 @@ export default function Wrapped({ username }: Props) {
               </div>
             </div>
 
-            {/* SLIDE 2: TOP ARTISTS PODIUM */}
-            <div className="wrapped-slide wrapped-slide-artists">
+            <div className="wrapped-slide wrapped-slide-artists" data-on={slide === 1}>
               <div className="wrapped-slide-content">
                 <h2 className="wrapped-slide-heading">top artists</h2>
                 <div className="wrapped-podium">
@@ -529,8 +516,7 @@ export default function Wrapped({ username }: Props) {
               </div>
             </div>
 
-            {/* SLIDE 3: TOP TRACKS LIST */}
-            <div className="wrapped-slide wrapped-slide-tracks">
+            <div className="wrapped-slide wrapped-slide-tracks" data-on={slide === 2}>
               <div className="wrapped-slide-content">
                 <h2 className="wrapped-slide-heading">top tracks</h2>
                 <div className="wrapped-tracks-list">
@@ -568,8 +554,7 @@ export default function Wrapped({ username }: Props) {
               </div>
             </div>
 
-            {/* SLIDE 4: TASTE DNA */}
-            <div className="wrapped-slide wrapped-slide-taste">
+            <div className="wrapped-slide wrapped-slide-taste" data-on={slide === 3}>
               <div className="wrapped-slide-content">
                 <h2 className="wrapped-slide-heading">taste dna</h2>
                 <div className="wrapped-taste-genres">
@@ -612,8 +597,7 @@ export default function Wrapped({ username }: Props) {
               </div>
             </div>
 
-            {/* SLIDE 5: BY THE NUMBERS */}
-            <div className="wrapped-slide wrapped-slide-stats">
+            <div className="wrapped-slide wrapped-slide-stats" data-on={slide === 4}>
               <div className="wrapped-slide-content">
                 <h2 className="wrapped-slide-heading">by the numbers</h2>
                 <div className="wrapped-stats-grid">

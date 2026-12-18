@@ -24,7 +24,6 @@ function isYearTag(tag: string): boolean {
   return /^\d{4}$/.test(tag);
 }
 
-// Jaccard similarity: intersection / union
 function jaccardScore(setA: Set<string>, setB: Set<string>): number {
   if (setA.size === 0 && setB.size === 0) return 0;
   const intersection = [...setA].filter((k) => setB.has(k)).length;
@@ -33,7 +32,6 @@ function jaccardScore(setA: Set<string>, setB: Set<string>): number {
 }
 
 export default function Insights({ username }: Props) {
-  // Tier 2: Persistent cache with stable key
   const [personality, setPersonality] = useState<any>(() => {
     const cached = getCachedDataSync<any>(`insights-personality-${username}`);
     return cached || null;
@@ -44,7 +42,6 @@ export default function Insights({ username }: Props) {
   const [compatError, setCompatError] = useState("");
 
   useEffect(() => {
-    // Fetch personality data
     cachedFetch(
       `insights-personality-${username}`,
       async () => {
@@ -58,7 +55,6 @@ export default function Insights({ username }: Props) {
         const recentArtists = recentRes.topartists?.artist || [];
         const user = userRes.user;
 
-        // LOYALTY: Weekly overlap with all-time
         const overallNames = new Set(
           overallArtists.map((a: any) => a.name.toLowerCase()),
         );
@@ -72,7 +68,6 @@ export default function Insights({ username }: Props) {
           (overlap / Math.max(recentNames.size, 1)) * 100,
         );
 
-        // DIVERSITY: Genre dominance (inverted)
         const artistNames = new Set(
           overallArtists.map((a: any) => a.name.toLowerCase()),
         );
@@ -118,7 +113,6 @@ export default function Insights({ username }: Props) {
           100,
         );
 
-        // MAINSTREAM: Weighted listener counts
         const listenerData = await Promise.all(
           overallArtists.map(async (a: any) => {
             try {
@@ -157,7 +151,6 @@ export default function Insights({ username }: Props) {
             ? Math.round(weightedMainstream / totalPlaycount)
             : 0;
 
-        // INTENSITY: Scrobbles per month
         const daysSince = Math.floor(
           (Date.now() - Number(user.registered?.unixtime) * 1000) /
             (1000 * 60 * 60 * 24),
@@ -169,10 +162,8 @@ export default function Insights({ username }: Props) {
           100,
         );
 
-        // NOSTALGIA: Fixed at 50% (placeholder)
         const nostalgia = 50;
 
-        // Determine personality type
         const dimensions = [
           { name: "loyalty", score: loyalty },
           { name: "diversity", score: diversity },
@@ -189,7 +180,6 @@ export default function Insights({ username }: Props) {
         const diff = Math.abs(top1.score - top2.score);
 
         if (diff <= 10) {
-          // Combination personalities
           const combo = [top1.name, top2.name].sort().join("+");
           if (combo === "intensity+loyalty") {
             personalityType = "the collector";
@@ -203,7 +193,6 @@ export default function Insights({ username }: Props) {
             description = "endlessly curious and endlessly listening.";
           }
         } else {
-          // Single dimension personalities
           if (top1.name === "loyalty") {
             personalityType = "the loyalist";
             description =
@@ -299,7 +288,6 @@ export default function Insights({ username }: Props) {
       const u2Tracks = user2Tracks.toptracks?.track || [];
       const u2Albums = user2Albums.topalbums?.album || [];
 
-      // Get genres for both users
       const getGenres = async (artists: any[]) => {
         const tagCounts: Record<string, number> = {};
         await Promise.all(
@@ -329,7 +317,6 @@ export default function Insights({ username }: Props) {
       const u1Genres = await getGenres(u1Artists);
       const u2Genres = await getGenres(u2Artists);
 
-      // Normalize data
       const artistSet1 = new Set<string>(
         u1Artists.map((a: any) => a.name.toLowerCase()),
       );
@@ -363,13 +350,11 @@ export default function Insights({ username }: Props) {
         ),
       );
 
-      // Calculate Jaccard scores
       const artistScore = jaccardScore(artistSet1, artistSet2);
       const trackScore = jaccardScore(trackSet1, trackSet2);
       const albumScore = jaccardScore(albumSet1, albumSet2);
       const genreScore = jaccardScore(u1Genres, u2Genres);
 
-      // Weighted overall score
       const overall = Math.round(
         genreScore * 0.35 +
           artistScore * 0.3 +
@@ -377,14 +362,12 @@ export default function Insights({ username }: Props) {
           albumScore * 0.15,
       );
 
-      // Compatibility label
       let label = "very different";
       if (overall > 80) label = "musical soulmates";
       else if (overall > 60) label = "great match";
       else if (overall > 40) label = "decent taste match";
       else if (overall > 20) label = "some overlap";
 
-      // Shared items
       const sharedArtistNames = [...artistSet1].filter((a) =>
         artistSet2.has(a),
       );
@@ -444,7 +427,6 @@ export default function Insights({ username }: Props) {
         </p>
       </div>
 
-      {/* PERSONALITY */}
       <div className="insights-personality">
         <h3 className="insights-heading">music personality</h3>
         <div className="insights-personality-result">
@@ -473,7 +455,6 @@ export default function Insights({ username }: Props) {
         </div>
       </div>
 
-      {/* COMPATIBILITY */}
       <div className="insights-compatibility">
         <h3 className="insights-heading">compatibility checker</h3>
         <div className="insights-compare-form">
@@ -499,7 +480,6 @@ export default function Insights({ username }: Props) {
               <p className="insights-compat-label">{compatibility.label}</p>
             </div>
 
-            {/* Score bars */}
             <div className="insights-compat-bars">
               <div className="insights-compat-bar-row">
                 <span className="insights-compat-bar-label">artists</span>
@@ -551,7 +531,6 @@ export default function Insights({ username }: Props) {
               </div>
             </div>
 
-            {/* Shared items */}
             {(compatibility.sharedArtists.length > 0 ||
               compatibility.sharedGenres.length > 0) && (
               <div className="insights-shared">
@@ -607,7 +586,6 @@ export default function Insights({ username }: Props) {
         )}
       </div>
 
-      {/* Based on footer */}
       <div className="page-based-on">
         based on top 100 artists, tracks, and albums • all time
       </div>
