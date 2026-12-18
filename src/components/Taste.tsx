@@ -9,16 +9,12 @@ interface Props {
 }
 
 const COLORS = [
-  "#a78bfa",
-  "#60a5fa",
-  "#34d399",
-  "#f472b6",
-  "#fb923c",
-  "#facc15",
-  "#38bdf8",
-  "#f87171",
-  "#a3e635",
-  "#e879f9",
+  "var(--d1)",
+  "var(--d2)",
+  "var(--d3)",
+  "var(--d4)",
+  "var(--d5)",
+  "var(--d6)",
 ];
 
 const BLOCKED_TAGS = [
@@ -35,7 +31,6 @@ function isYearTag(tag: string): boolean {
 
 export default function Taste({ username }: Props) {
   const { openModal } = useModal();
-  // Tier 2: Persistent cache with stable key
   const [genres, setGenres] = useState<{ name: string; percentage: number }[]>(
     () => {
       const cached = getCachedDataSync<{ name: string; percentage: number }[]>(
@@ -53,12 +48,10 @@ export default function Taste({ username }: Props) {
         const data = await getTopArtists(username, "overall", "50");
         const artists = data.topartists?.artist || [];
 
-        // Step 1: Build artist name set for filtering
         const artistNames = new Set(
           artists.map((a: any) => a.name.toLowerCase()),
         );
 
-        // Step 2: Fetch artist info and weight tags by playcount
         const tagWeights: Record<string, number> = {};
 
         await Promise.all(
@@ -78,28 +71,23 @@ export default function Taste({ username }: Props) {
                 CACHE_TTL.TASTE,
               );
 
-              // Weight each tag by this artist's playcount
               tags.forEach((t: any) => {
                 const tagName = t.name.toLowerCase();
 
-                // Filter out blocked tags
                 if (BLOCKED_TAGS.includes(tagName)) return;
                 if (isYearTag(tagName)) return;
                 if (artistNames.has(tagName)) return;
 
-                // Add playcount weight to this tag
                 tagWeights[tagName] = (tagWeights[tagName] || 0) + playcount;
               });
             } catch {}
           }),
         );
 
-        // Step 3: Sort by weight and take top 50
         const sortedTags = Object.entries(tagWeights)
           .sort((a, b) => b[1] - a[1])
           .slice(0, 50);
 
-        // Step 4: Calculate percentages
         const totalWeight = sortedTags.reduce(
           (sum, [_, weight]) => sum + weight,
           0,
@@ -154,10 +142,7 @@ export default function Taste({ username }: Props) {
                   }}
                 />
               </div>
-              <span
-                className="taste-pct"
-                style={{ color: COLORS[i % COLORS.length] }}
-              >
+              <span className="taste-pct">
                 {g.percentage}%
               </span>
             </div>
@@ -165,7 +150,6 @@ export default function Taste({ username }: Props) {
         </div>
       </div>
 
-      {/* Based on footer */}
       <div className="page-based-on">
         based on top 50 artists • weighted by playcount
       </div>
