@@ -1,7 +1,9 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { getUserInfo } from "../lib/lastfm";
 import { getCachedDataSync } from "../lib/cache";
+import { SECTIONS, sectionPath } from "../lib/sections";
+import { toggleTheme } from "../lib/theme";
 import Overview from "../components/Overview";
 import Charts from "../components/Charts";
 import RecentTracks from "../components/RecentTracks";
@@ -11,30 +13,35 @@ import Discover from "../components/Discover";
 import Insights from "../components/Insights";
 import Streaks from "../components/Streaks";
 import InfoModal from "../components/InfoModal";
-import { ModalProvider } from "../context/ModalContext";
+import CommandPalette from "../components/CommandPalette";
+import { Icon, ThemeIcons } from "../components/Icons";
+import { ModalProvider, useModal } from "../context/ModalContext";
 
-const NAV_ITEMS = [
-  { id: "overview", label: "overview", icon: "◆" },
-  { id: "recent", label: "recent", icon: "◷" },
-  { id: "charts", label: "charts", icon: "◈" },
-  { id: "taste", label: "taste", icon: "◉" },
-  { id: "streaks", label: "streaks", icon: "▲" },
-  { id: "insights", label: "insights", icon: "◐" },
-  { id: "discover", label: "discover", icon: "◇" },
-  { id: "wrapped", label: "wrapped", icon: "✦" },
-];
+const TABS = ["overview", "recent", "charts", "discover"];
 
 export default function Dashboard() {
   const { username } = useParams<{ username: string }>();
+  if (!username) return null;
+  return (
+    <ModalProvider username={username}>
+      <Shell username={username} />
+    </ModalProvider>
+  );
+}
+
+function Shell({ username }: { username: string }) {
+  const { section: param } = useParams<{ section?: string }>();
   const navigate = useNavigate();
+  const { modal, openModal } = useModal();
+  const section = SECTIONS.find((s) => s.id === param)?.id ?? "overview";
   const [user, setUser] = useState<any>(null);
-  const [section, setSection] = useState("overview");
   const [profileOpen, setProfileOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
 
   useEffect(() => {
-    if (!username) return;
-    const cached = getCachedDataSync<any>(`overview-all-${username}`);
+    const cached = getCachedDataSync<any>(`overview-v2-${username}`);
     if (cached?.user) {
       setUser(cached.user);
       return;
@@ -42,236 +49,211 @@ export default function Dashboard() {
     getUserInfo(username).then((data) => setUser(data.user));
   }, [username]);
 
-  // Close sidebar on nav item click (mobile)
-  function handleNavClick(id: string) {
-    setSection(id);
-    setSidebarOpen(false);
-  }
+  useEffect(() => {
+    document.title = `${section} · scrobbler`;
+  }, [section]);
 
-  function toggleTheme() {
-    const html = document.documentElement;
-    const isDark = html.getAttribute("data-theme") === "dark";
-    if (isDark) {
-      html.removeAttribute("data-theme");
-      localStorage.setItem("theme", "light");
-    } else {
-      html.setAttribute("data-theme", "dark");
-      localStorage.setItem("theme", "dark");
-    }
-  }
+  const go = useCallback(
+    (id: string) => navigate(sectionPath(username, id)),
+    [navigate, username],
+  );
 
-  async function handleLogout() {
-    const confirmed = window.confirm(
-      "Are you sure you want to log out? This will take you back to the main page.",
-    );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || palette || modal) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        setPalette(true);
+        return;
+      }
+      if (e.key.toLowerCase() === "t") {
+        toggleTheme();
+        return;
+      }
+      const hit = SECTIONS.find((s) => s.key === e.key);
+      if (hit) go(hit.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, palette, modal]);
 
-    if (!confirmed) return;
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".sidebar-profile-wrapper")) {
+        setProfileOpen(false);
+        setConfirmOut(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [profileOpen]);
 
+  async function logout() {
     try {
-      await fetch("/api/auth-logout", {
-        method: "POST",
-        credentials: "include",
-      });
+      await fetch("/api/auth-logout", { method: "POST", credentials: "include" });
       navigate("/");
     } catch (error) {
       console.error("Logout failed:", error);
     }
   }
 
-  if (!username) return null;
-
   return (
-    <ModalProvider username={username}>
-      <div className="dashboard-layout">
-        {/* Mobile top bar */}
-        <div className="mobile-topbar">
-          <button
-            className="mobile-hamburger"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-          >
-            <span />
-            <span />
-            <span />
+    <div className="dashboard-layout">
+      <header className="tn">
+        <Link className="tn-brand" to={sectionPath(username, "overview")}>
+          <img src="/logo.png" alt="" width={30} height={30} />
+          <span>scrobbler</span>
+        </Link>
+
+        <nav className="tn-links" aria-label="Sections">
+          {SECTIONS.map((s) => (
+            <Link
+              key={s.id}
+              to={sectionPath(username, s.id)}
+              className={section === s.id ? "tn-link active" : "tn-link"}
+              aria-current={section === s.id ? "page" : undefined}
+              title={`${s.label} (${s.key})`}
+            >
+              <Icon name={s.id} className="tn-link-icon" />
+              <span>{s.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="tn-tools">
+          <button className="tn-search" onClick={() => setPalette(true)} aria-label="Jump to…">
+            <Icon name="search" width={16} height={16} />
+            <kbd>/</kbd>
           </button>
-          <span className="mobile-topbar-wordmark">scrobbler</span>
-        </div>
-
-        {/* Sidebar backdrop (mobile only) */}
-        {sidebarOpen && (
-          <div
-            className="sidebar-backdrop"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-
-        <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
-          <div className="sidebar-header">
-            <h1 className="sidebar-wordmark">scrobbler</h1>
-            <button
-              className="sidebar-close-btn"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close menu"
-            >
-              ✕
+          <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode">
+            <ThemeIcons />
+          </button>
+            {user ? (
+          <div className="sidebar-profile-wrapper">
+            <button className="sidebar-profile-btn" onClick={() => setProfileOpen((o) => !o)}>
+              <img src={user.image?.[1]?.["#text"]} alt="" className="sidebar-profile-avatar" />
+              <div className="sidebar-profile-info">
+                <span className="sidebar-profile-name">{user.name}</span>
+                <span className="sidebar-profile-scrobbles">
+                  {Number(user.playcount).toLocaleString()} scrobbles
+                </span>
+              </div>
             </button>
-          </div>
-
-          <nav className="sidebar-nav">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                className={`sidebar-nav-link ${section === item.id ? "active" : ""}`}
-                onClick={() => handleNavClick(item.id)}
-              >
-                <span className="sidebar-nav-icon">{item.icon}</span>
-                <span className="sidebar-nav-label">{item.label}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="sidebar-footer">
-            <div className="sidebar-bot-links">
-              <a
-                href="https://scrobbler.top"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sidebar-bot-link"
-              >
-                ✦ check out the bot
-              </a>
-              <a
-                href="https://scrobbler.top/invite"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sidebar-bot-link"
-              >
-                → invite to discord
-              </a>
-            </div>
-
-            <button
-              className="sidebar-theme-toggle"
-              onClick={toggleTheme}
-              aria-label="Toggle dark mode"
-            >
-              <svg
-                className="icon-moon"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-              <svg
-                className="icon-sun"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="5" />
-                <line x1="12" y1="1" x2="12" y2="3" />
-                <line x1="12" y1="21" x2="12" y2="23" />
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                <line x1="1" y1="12" x2="3" y2="12" />
-                <line x1="21" y1="12" x2="23" y2="12" />
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-              </svg>
-            </button>
-
-            {user && (
-              <div className="sidebar-profile-wrapper">
-                <button
-                  className="sidebar-profile-btn"
-                  onClick={() => setProfileOpen((o) => !o)}
-                >
-                  <img
-                    src={user.image?.[1]?.["#text"]}
-                    alt={user.name}
-                    className="sidebar-profile-avatar"
-                  />
-                  <div className="sidebar-profile-info">
-                    <span className="sidebar-profile-name">{user.name}</span>
-                    <span className="sidebar-profile-scrobbles">
-                      {Number(user.playcount).toLocaleString()} scrobbles
-                    </span>
+            {profileOpen ? (
+              <div className="sidebar-profile-dropdown">
+                <img src={user.image?.[2]?.["#text"]} alt="" className="profile-dropdown-avatar" />
+                <p className="profile-dropdown-name">{user.name}</p>
+                <p className="profile-dropdown-scrobbles">
+                  {Number(user.playcount).toLocaleString()} scrobbles
+                </p>
+                {user.country && user.country !== "None" ? (
+                  <p className="profile-dropdown-meta">{user.country}</p>
+                ) : null}
+                <p className="profile-dropdown-meta">
+                  since {new Date(Number(user.registered?.unixtime) * 1000).getFullYear()}
+                </p>
+                <a href={user.url} target="_blank" rel="noopener noreferrer" className="profile-dropdown-link">
+                  view on last.fm →
+                </a>
+                {confirmOut ? (
+                  <div className="profile-dropdown-confirm">
+                    <span>log out?</span>
+                    <button onClick={logout}>yes</button>
+                    <button onClick={() => setConfirmOut(false)}>no</button>
                   </div>
-                </button>
-                {profileOpen && (
-                  <div className="sidebar-profile-dropdown">
-                    <img
-                      src={user.image?.[2]?.["#text"]}
-                      alt={user.name}
-                      className="profile-dropdown-avatar"
-                    />
-                    <p className="profile-dropdown-name">{user.name}</p>
-                    <p className="profile-dropdown-scrobbles">
-                      {Number(user.playcount).toLocaleString()} scrobbles
-                    </p>
-                    {user.country && (
-                      <p className="profile-dropdown-meta">{user.country}</p>
-                    )}
-                    <p className="profile-dropdown-meta">
-                      since{" "}
-                      {new Date(
-                        Number(user.registered?.unixtime) * 1000,
-                      ).getFullYear()}
-                    </p>
-                    <a
-                      href={user.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="profile-dropdown-link"
-                    >
-                      view on last.fm →
-                    </a>
-                    <button
-                      onClick={handleLogout}
-                      className="profile-dropdown-link"
-                      style={{
-                        width: "100%",
-                        marginTop: "8px",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "var(--color-ember)",
-                        fontFamily: "inherit",
-                        fontSize: "inherit",
-                      }}
-                    >
-                      log out →
-                    </button>
-                  </div>
+                ) : (
+                  <button
+                    onClick={() => setConfirmOut(true)}
+                    className="profile-dropdown-link profile-dropdown-danger"
+                  >
+                    log out
+                  </button>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
-        </aside>
+          ) : (
+            <div className="skeleton-input tn-skel" />
+          )}
+        </div>
+      </header>
 
-        <main className="dashboard-content-area">
+      {drawer ? (
+        <div className="sheet-wrap">
+          <div className="sidebar-backdrop" onClick={() => setDrawer(false)} />
+          <div className="sheet">
+            <button className="sidebar-close-btn" onClick={() => setDrawer(false)} aria-label="Close menu">
+              <Icon name="close" width={14} height={14} />
+            </button>
+            {SECTIONS.map((s) => (
+              <Link
+                key={s.id}
+                to={sectionPath(username, s.id)}
+                className={section === s.id ? "sheet-link active" : "sheet-link"}
+                onClick={() => setDrawer(false)}
+              >
+                <Icon name={s.id} />
+                {s.label}
+              </Link>
+            ))}
+            <div className="sheet-bot">
+              <a href="https://scrobbler.top" target="_blank" rel="noopener noreferrer">the bot</a>
+              <a href="https://scrobbler.top/invite" target="_blank" rel="noopener noreferrer">invite to discord</a>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <main className="dashboard-content-area" id="main">
+        <div key={section} data-s={section}>
+          <div className="sec-sticker" aria-hidden="true">
+            <Icon name={section} />
+          </div>
           {section === "overview" && <Overview username={username} />}
-          {section === "charts" && <Charts username={username} />}
           {section === "recent" && <RecentTracks username={username} />}
+          {section === "charts" && <Charts username={username} />}
           {section === "taste" && <Taste username={username} />}
-          {section === "wrapped" && <Wrapped username={username} />}
-          {section === "discover" && <Discover username={username} />}
-          {section === "insights" && <Insights username={username} />}
           {section === "streaks" && <Streaks username={username} />}
-        </main>
-        <InfoModal />
-      </div>
-    </ModalProvider>
+          {section === "insights" && <Insights username={username} />}
+          {section === "discover" && <Discover username={username} />}
+          {section === "wrapped" && <Wrapped username={username} />}
+        </div>
+      </main>
+
+      <nav className="mobile-tabs" aria-label="Sections">
+        {TABS.map((id) => (
+          <Link
+            key={id}
+            to={sectionPath(username, id)}
+           
+            className={section === id ? "mobile-tab active" : "mobile-tab"}
+          >
+            <Icon name={id} />
+            {id}
+          </Link>
+        ))}
+        <button className={TABS.includes(section) ? "mobile-tab" : "mobile-tab active"} onClick={() => setDrawer(true)}>
+          <Icon name="more" />
+          more
+        </button>
+      </nav>
+
+      <InfoModal />
+      {palette ? (
+        <CommandPalette
+          onClose={() => setPalette(false)}
+          onGo={go}
+          onOpen={(type, name) => openModal(type, name)}
+        />
+      ) : null}
+    </div>
   );
 }
