@@ -54,3 +54,10 @@ export async function getRecentTracksPaginated(
 ) {
   return fetchLastFM("user.getRecentTracks", { user: username, limit, page });
 }
+
+const PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f";
+
+export function cleanImage(url?: string | null): string | undefined {
+  if (!url || url.includes(PLACEHOLDER_HASH)) return undefined;
+  return url;
+}
