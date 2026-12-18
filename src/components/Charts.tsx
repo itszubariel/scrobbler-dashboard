@@ -94,7 +94,6 @@ export default function Charts({ username }: Props) {
   const [type, setType] = useState("artists");
   const [gridSize, setGridSize] = useState(computeGridSize);
 
-  // Update grid size on window resize
   useEffect(() => {
     function handleResize() {
       setGridSize(computeGridSize());
@@ -103,7 +102,6 @@ export default function Charts({ username }: Props) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Tier 2: Initialize from localStorage for initial state only
   const [items, setItems] = useState<any[]>(() => {
     const gridCount =
       GRID_SIZES.find((g) => g.value === computeGridSize())?.count || 9;
@@ -118,7 +116,6 @@ export default function Charts({ username }: Props) {
     const gridCount = GRID_SIZES.find((g) => g.value === gridSize)?.count || 9;
     const cacheKey = `charts-${type}-${period}-${gridCount}-${username}`;
 
-    // Check cache first
     const cachedData = getCachedDataSync<any[]>(cacheKey);
     if (cachedData) {
       setItems(cachedData);
@@ -126,7 +123,6 @@ export default function Charts({ username }: Props) {
       return;
     }
 
-    // No cache, show loading and fetch
     setLoading(true);
 
     let fetchFn: typeof getTopArtists;
@@ -308,7 +304,7 @@ export default function Charts({ username }: Props) {
                 onClick={() =>
                   openModal(modalType, name, artistName || undefined)
                 }
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "pointer", "--i": i } as React.CSSProperties}
               >
                 {img ? (
                   <img src={img} alt={name} />
@@ -329,7 +325,6 @@ export default function Charts({ username }: Props) {
         </div>
       </div>
 
-      {/* Based on footer */}
       <div className="page-based-on">
         based on {PERIODS.find((p) => p.value === period)?.label} • top{" "}
         {GRID_SIZES.find((g) => g.value === gridSize)?.count} {type}
