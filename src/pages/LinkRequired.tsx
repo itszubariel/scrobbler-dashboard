@@ -127,7 +127,7 @@ export default function LinkRequired() {
           }}
         >
           <a
-            href="https://scrobbler.is-a.bot/invite"
+            href="https://scrobbler.top/invite"
             target="_blank"
             rel="noopener noreferrer"
             className="btn"

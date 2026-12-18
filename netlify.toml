@@ -3,6 +3,18 @@
   publish = "dist"
 
 [[redirects]]
+  from = "https://scrobbler-dashboard.netlify.app/*"
+  to = "https://app.scrobbler.top/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://app.scrobbler.is-a.bot/*"
+  to = "https://app.scrobbler.top/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
@@ -11,8 +23,3 @@
   from = "/*"
   to = "/404.html"
   status = 404
-
-[[redirects]]
-  from = "https://scrobbler-dashboard.netlify.app/*"
-  to   = "https://app.scrobbler.is-a.bot/:splat"
-  status = 301

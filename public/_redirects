@@ -1,3 +1,6 @@
+https://scrobbler-dashboard.netlify.app/*  https://app.scrobbler.top/:splat  301!
+https://app.scrobbler.is-a.bot/*  https://app.scrobbler.top/:splat  301!
+
 /api/*  /.netlify/functions/:splat   200
 
 /*      /index.html                  200
